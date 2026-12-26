@@ -1,0 +1,125 @@
+/* Стили только демо-страницы. Модуль bodycam.js сам встраивает свои стили
+   (классы .bc-*), поэтому для подключения в чужую игру этот файл не нужен. */
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: #050607;
+  color: #e8f0f2;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden;
+}
+
+/* Игровой контейнер — сцена адаптивно займёт его размер */
+#game {
+  position: fixed;
+  inset: 0;
+}
+
+#panel {
+  position: fixed;
+  top: 56px;
+  right: 14px;
+  width: 280px;
+  max-width: calc(100vw - 28px);
+  background: rgba(10, 13, 15, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  backdrop-filter: blur(8px);
+  z-index: 40;
+  user-select: none;
+}
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.panel-head button {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,.2);
+  background: rgba(255,255,255,.06);
+  color: inherit;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}
+.panel-body { padding: 0 12px 12px; display: grid; gap: 10px; }
+.mode-row { display: flex; gap: 8px; }
+.mode-row button {
+  flex: 1;
+  padding: 9px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.06);
+  color: inherit;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.mode-row button small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  opacity: .7;
+  letter-spacing: .08em;
+}
+.mode-row button:hover { background: rgba(255,255,255,.14); }
+.mode-row button.active {
+  background: #ffb03a;
+  border-color: #ffb03a;
+  color: #1a1206;
+}
+#panel.collapsed .panel-body { display: none; }
+#panel label { display: grid; gap: 4px; font-size: 13px; }
+#panel label span { display: flex; justify-content: space-between; opacity: .9; }
+#panel input[type="range"] { width: 100%; accent-color: #ffb03a; }
+#panel .check { display: flex; gap: 8px; align-items: center; }
+#panel .note { margin: 0; font-size: 12px; line-height: 1.45; opacity: .65; }
+#panel .row { display: flex; gap: 8px; }
+#panel .row button {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(255,255,255,.2);
+  background: rgba(255,255,255,.08);
+  color: inherit;
+  cursor: pointer;
+  font-size: 13px;
+}
+#panel .row button:hover { background: rgba(255,255,255,.16); }
+
+#hint {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 28px);
+  text-align: center;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(10, 13, 15, 0.66);
+  border: 1px solid rgba(255,255,255,.12);
+  font-size: 12.5px;
+  letter-spacing: .02em;
+  z-index: 40;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#hint b { color: #ffb03a; font-weight: 600; }
+
+#fallback[hidden] { display: none !important; }
+#fallback {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  z-index: 50;
+}

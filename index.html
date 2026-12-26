@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bodycam 3D — встраиваемая сцена (Three.js)</title>
+  <link rel="stylesheet" href="./styles.css">
+  <!-- Three.js локально, без CDN и внешних ассетов -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./lib/three.module.min.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- Контейнер игры: сцена встроится внутрь любого такого div -->
+  <main id="game" aria-label="Игровая сцена bodycam"></main>
+
+  <aside id="panel" aria-label="Настройки bodycam">
+    <div class="panel-head">
+      <strong>Bodycam · настройки</strong>
+      <button id="collapse" type="button" title="Свернуть / развернуть">–</button>
+    </div>
+    <div class="panel-body">
+      <div class="mode-row" role="group" aria-label="Тип камеры">
+        <button id="modeHead" type="button" class="active">📷 На голове<small>headcam</small></button>
+        <button id="modeBody" type="button">🎖️ На груди<small>bodycam</small></button>
+      </div>
+      <p class="note" id="modeNote">Headcam: голова быстро поворачивается за мышью, а руки с винтовкой догоняют её чуть позже.</p>
+      <label>
+        <span>Оружие: отставание <b id="weaponLagVal">0.10</b></span>
+        <input id="weaponLag" type="range" min="0.01" max="0.50" step="0.01" value="0.10">
+      </label>
+      <label>
+        <span>Камера: отставание <b id="cameraLagVal">0.450</b></span>
+        <input id="cameraLag" type="range" min="0.005" max="0.90" step="0.005" value="0.45">
+      </label>
+      <label>
+        <span>Дыхание (sway) <b id="swayVal">1.0</b></span>
+        <input id="sway" type="range" min="0" max="2" step="0.1" value="1">
+      </label>
+      <label>
+        <span>Скорость ходьбы <b id="speedVal">2.6</b></span>
+        <input id="movementSpeed" type="range" min="0.5" max="6" step="0.1" value="2.6">
+      </label>
+      <p class="note">Меньше lag — сильнее отставание. В headcam камера быстрая (0.45),
+        в bodycam — медленная (0.04), как будто камера висит на груди.</p>
+      <label class="check"><input id="hudToggle" type="checkbox" checked> HUD (REC, уголки)</label>
+      <label class="check"><input id="autoToggle" type="checkbox" checked> Автоогонь при зажатой ЛКМ</label>
+      <div class="row">
+        <button id="shootBtn" type="button">Выстрел</button>
+        <button id="resetBtn" type="button">Сброс позиции</button>
+      </div>
+    </div>
+  </aside>
+
+  <div id="hint">
+    <b>W A S D</b> — движение · <b>Shift</b> — бег · <b>ЛКМ</b> — огонь ·
+    ведите мышь — камера и оружие догоняют с задержкой, прицел точно под курсором
+  </div>
+
+  <div id="fallback" hidden>
+    Не удалось запустить WebGL. Откройте страницу в современном браузере
+    и запустите её через локальный сервер (см. README).
+  </div>
+
+  <script type="module">
+    import { mountBodycam } from './src/bodycam.js';
+
+    let bodycam;
+    try {
+      bodycam = mountBodycam(document.querySelector('#game'), {
+        mode: 'headcam', // камера на голове; поменяй на 'bodycam' — будет камера на груди
+        sway: 1,
+        movementSpeed: 2.6,
+        hud: true,
+        autoFire: true
+      });
+      window.bodycam = bodycam; // удобно для отладки в консоли
+    } catch (err) {
+      console.error(err);
+      document.querySelector('#fallback').hidden = false;
+    }
+
+    const $ = (id) => document.getElementById(id);
+    const bindRange = (inputId, labelId, apply, format = (v) => Number(v).toFixed(2)) => {
+      const input = $(inputId), label = $(labelId);
+      const handler = () => {
+        const v = parseFloat(input.value);
+        label.textContent = format(v);
+        bodycam?.setOptions(apply(v));
+      };
+      input.addEventListener('input', handler);
+      // после настройки вернуть фокус сцене, иначе WASD не работает (input в фокусе)
+      input.addEventListener('change', () => input.blur());
+    };
+
+    bindRange('weaponLag', 'weaponLagVal', (v) => ({ weaponLag: v }));
+    bindRange('cameraLag', 'cameraLagVal', (v) => ({ cameraLag: v }), (v) => Number(v).toFixed(3));
+    bindRange('sway', 'swayVal', (v) => ({ sway: v }), (v) => Number(v).toFixed(1));
+    bindRange('movementSpeed', 'speedVal', (v) => ({ movementSpeed: v }), (v) => Number(v).toFixed(1));
+
+    $('hudToggle').addEventListener('change', (e) => {
+      bodycam?.setOptions({ hud: e.target.checked });
+      e.target.blur();
+    });
+    $('autoToggle').addEventListener('change', (e) => {
+      bodycam?.setOptions({ autoFire: e.target.checked });
+      e.target.blur();
+    });
+    $('shootBtn').addEventListener('click', (e) => { bodycam?.shoot(); e.currentTarget.blur(); });
+    $('resetBtn').addEventListener('click', (e) => { bodycam?.setPosition(0, 9); e.currentTarget.blur(); });
+
+    // Переключатель headcam / bodycam: ставит камеру в нужный режим и двигает ползунки под него
+    const MODE_UI = {
+      headcam: {
+        weaponLag: 0.10, cameraLag: 0.45,
+        note: 'Headcam: голова быстро поворачивается за мышью, а руки с винтовкой догоняют её чуть позже.'
+      },
+      bodycam: {
+        weaponLag: 0.12, cameraLag: 0.04,
+        note: 'Bodycam: камера как будто на груди — сильно отстаёт от мыши, а винтовка успевает раньше неё.'
+      }
+    };
+    function setModeUi(mode) {
+      bodycam?.setMode(mode);
+      const p = MODE_UI[mode];
+      if (!p) return;
+      $('weaponLag').value = p.weaponLag;
+      $('weaponLagVal').textContent = p.weaponLag.toFixed(2);
+      $('cameraLag').value = p.cameraLag;
+      $('cameraLagVal').textContent = p.cameraLag.toFixed(3);
+      $('modeNote').textContent = p.note;
+      $('modeHead').classList.toggle('active', mode === 'headcam');
+      $('modeBody').classList.toggle('active', mode === 'bodycam');
+    }
+    $('modeHead').addEventListener('click', (e) => { setModeUi('headcam'); e.currentTarget.blur(); });
+    $('modeBody').addEventListener('click', (e) => { setModeUi('bodycam'); e.currentTarget.blur(); });
+
+    $('collapse').addEventListener('click', (e) => {
+      const panel = $('panel');
+      panel.classList.toggle('collapsed');
+      e.currentTarget.textContent = panel.classList.contains('collapsed') ? '+' : '–';
+      e.currentTarget.blur();
+    });
+  </script>
+</body>
+</html>

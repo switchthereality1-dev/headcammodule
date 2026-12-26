@@ -1,0 +1,11 @@
+{
+  "name": "bodycam-scene",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Встраиваемая 3D bodycam-сцена на Three.js: процедурные коридор, руки в перчатках и винтовка, отставание камеры и оружия от курсора.",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 5173 --bind 0.0.0.0",
+    "check": "node --check src/bodycam.js"
+  }
+}
